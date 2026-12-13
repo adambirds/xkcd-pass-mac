@@ -1,43 +1,6 @@
 import Foundation
 import PassphraseKit
-
-/// A named set of generator settings: every option plus the word list.
-struct Profile: Codable, Identifiable, Hashable {
-    var id = UUID()
-    var name: String
-    var options: PassphraseOptions
-    var wordSource: WordSource
-
-    /// The profiles a fresh install starts with.
-    static var starters: [Profile] {
-        var easy = PassphraseOptions()
-        easy.wordCount = 5
-        easy.minLength = 3
-        easy.maxLength = 6
-        easy.caseStyle = .lower
-        easy.separator = .hyphen
-        easy.digitCount = 0
-
-        var strict = PassphraseOptions()
-        strict.wordCount = 4
-        strict.separator = .hyphen
-        strict.digitCount = 2
-        strict.appendSymbol = true
-
-        var maximum = PassphraseOptions()
-        maximum.wordCount = 7
-        maximum.caseStyle = .random
-        maximum.separator = .randomSymbol
-        maximum.digitCount = 4
-
-        return [
-            Profile(name: "Default", options: PassphraseOptions(), wordSource: .builtIn(.effLong)),
-            Profile(name: "Easy to type", options: easy, wordSource: .builtIn(.effShort)),
-            Profile(name: "Strict sites", options: strict, wordSource: .builtIn(.effLong)),
-            Profile(name: "Maximum", options: maximum, wordSource: .builtIn(.effLong)),
-        ]
-    }
-}
+import XKCDPassCore
 
 extension AppModel {
     var activeProfile: Profile? { profiles.first { $0.id == activeProfileID } }

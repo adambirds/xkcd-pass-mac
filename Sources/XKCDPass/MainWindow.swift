@@ -1,3 +1,4 @@
+import XKCDPassCore
 import PassphraseKit
 import SwiftUI
 import UniformTypeIdentifiers

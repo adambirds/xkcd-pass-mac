@@ -1,3 +1,4 @@
+import XKCDPassCore
 import AppKit
 import SwiftUI
 

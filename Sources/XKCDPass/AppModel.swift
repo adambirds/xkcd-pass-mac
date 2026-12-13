@@ -1,13 +1,7 @@
 import AppKit
 import Observation
 import PassphraseKit
-
-/// Where words come from: a list that ships with the app or a file the
-/// user picked.
-enum WordSource: Codable, Hashable {
-    case builtIn(BuiltInWordList)
-    case custom(path: String)
-}
+import XKCDPassCore
 
 /// A passphrase the user copied or saved. The history lives in the login
 /// keychain (encrypted), never in a plain file.
@@ -373,18 +367,7 @@ final class AppModel {
 
     // MARK: - Persistence
 
-    private enum Keys {
-        static let options = "options"
-        static let wordSource = "wordSource"
-        static let alternatives = "alternativeCount"
-        static let clearAfter = "clearClipboardAfter"
-        static let keepHistory = "keepHistory"
-        static let hotkey = "hotkeyEnabled"
-        static let menuBar = "showInMenuBar"
-        static let dock = "showInDock"
-        static let profiles = "profiles"
-        static let activeProfile = "activeProfile"
-    }
+    private typealias Keys = SettingsKeys
 
     private func save(_ value: some Encodable, key: String) {
         if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
