@@ -93,6 +93,9 @@ struct XKCDPassCommand: ParsableCommand {
     @Flag(name: .customLong("copy"), help: "Copy the passphrase to the clipboard, hidden from clipboard managers.")
     var copy = false
 
+    @Flag(name: .customLong("show"), help: "Print passphrases even while the app's streamer mode is on.")
+    var show = false
+
     // MARK: Keychain
 
     @Option(name: .customLong("save"), help: ArgumentHelp(
@@ -208,6 +211,19 @@ struct XKCDPassCommand: ParsableCommand {
         }
 
         var (options, source) = try resolve(using: settings)
+
+        // Streamer mode: don't put secrets on a terminal that may be on screen.
+        // Pipes and files are fine; so is --show.
+        let streamer = settings.streamerModeStatus()
+        let hideOutput = streamer.active && !show && isatty(STDOUT_FILENO) == 1
+        if hideOutput {
+            if interactive || count > 1 {
+                throw ValidationError(
+                    "Streamer mode is on\(Self.because(streamer)), so passphrases aren't printed. "
+                        + "Use --show, or pipe the output somewhere.")
+            }
+        }
+
         if interactive { options.wordCount = try askWordCount(default: options.wordCount) }
 
         guard let words = source.loadWords() else {
@@ -226,18 +242,27 @@ struct XKCDPassCommand: ParsableCommand {
             ? [try acceptLoop(generator)]
             : generator.generate(count: count)
 
-        if json {
+        if hideOutput {
+            let note = "Streamer mode is on\(Self.because(streamer)): passphrase hidden and copied to the clipboard. Use --show to print it."
+            FileHandle.standardError.write(Data((note + "\n").utf8))
+        } else if json {
             print(try Self.json(for: phrases))
         } else if !interactive {
             print(phrases.map(\.text).joined(separator: separator), terminator: separator == "\n" ? "\n" : "")
         }
 
         guard let first = phrases.first else { return }
-        if copy {
+        if hideOutput {
+            ConcealedPasteboard.copy(first.text)
+        } else if copy {
             ConcealedPasteboard.copy(first.text)
             FileHandle.standardError.write(Data("Copied to the clipboard.\n".utf8))
         }
         try saveIfAsked(first)
+    }
+
+    static func because(_ status: StreamerStatus) -> String {
+        status.reason.isEmpty ? "" : " (\(status.reason))"
     }
 
     private func report(_ generator: PassphraseGenerator) {

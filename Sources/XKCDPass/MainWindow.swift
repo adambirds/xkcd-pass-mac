@@ -28,8 +28,18 @@ enum Screen: String, CaseIterable, Identifiable {
 struct MainWindow: View {
     static let id = "main"
     @Bindable var model: AppModel
+    let streamer: StreamerMode
 
     var body: some View {
+        VStack(spacing: 0) {
+            StreamerBanner(streamer: streamer)
+            content
+        }
+        .environment(\.secretsHidden, streamer.isActive)
+        .animation(.easeOut(duration: 0.2), value: streamer.isActive)
+    }
+
+    private var content: some View {
         NavigationSplitView {
             List(Screen.allCases, selection: $model.screen) { screen in
                 Label(screen.title, systemImage: screen.symbol)
@@ -164,8 +174,17 @@ private struct PassphraseCard: View {
 struct PassphraseText: View {
     let passphrase: Passphrase
     var size: CGFloat = 17
+    @Environment(\.secretsHidden) private var hidden
 
     var body: some View {
+        if hidden {
+            HiddenSecret(size: max(12, size * 0.6))
+        } else {
+            text
+        }
+    }
+
+    private var text: some View {
         // One line, shrinking to fit: wrapping would split words mid-way.
         Text(attributed)
             .font(.system(size: size, weight: .medium, design: .monospaced))
@@ -200,6 +219,7 @@ private struct StrengthView: View {
     let wordCount: Int
     let options: PassphraseOptions
     let length: Int
+    @Environment(\.secretsHidden) private var hidden
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -211,7 +231,7 @@ private struct StrengthView: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
                 Spacer()
-                Text("\(length) characters · \(wordCount.formatted()) words to pick from")
+                Text(hidden ? "\(wordCount.formatted()) words to pick from" : "\(length) characters · \(wordCount.formatted()) words to pick from")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

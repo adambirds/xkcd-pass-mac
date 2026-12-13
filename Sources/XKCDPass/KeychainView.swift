@@ -9,6 +9,7 @@ struct KeychainView: View {
     @State private var selection: KeychainItem.ID?
     @State private var revealed: [KeychainItem.ID: String] = [:]
     @State private var pendingDelete: KeychainItem?
+    @Environment(\.secretsHidden) private var hidden
 
     private var items: [KeychainItem] {
         let query = search.trimmingCharacters(in: .whitespaces)
@@ -51,6 +52,8 @@ struct KeychainView: View {
             }
         }
         .onAppear { model.refreshKeychain() }
+        // Anything revealed stays hidden after streamer mode ends, too.
+        .onChange(of: hidden) { if hidden { revealed = [:] } }
         .confirmationDialog(
             "Delete “\(pendingDelete?.name ?? "")” from the keychain?",
             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })
@@ -81,13 +84,17 @@ struct KeychainView: View {
             }
             .width(min: 110, ideal: 160)
             TableColumn("Account") { item in
-                Text(item.account.isEmpty ? "—" : item.account)
-                    .foregroundStyle(item.account.isEmpty ? .tertiary : .primary)
+                if hidden, !item.account.isEmpty {
+                    Text("••••••").foregroundStyle(.secondary).help("Hidden while streaming")
+                } else {
+                    Text(item.account.isEmpty ? "—" : item.account)
+                        .foregroundStyle(item.account.isEmpty ? .tertiary : .primary)
+                }
             }
             .width(min: 90, ideal: 140)
             TableColumn("Password") { item in
                 HStack {
-                    if let password = revealed[item.id] {
+                    if let password = revealed[item.id], !hidden {
                         Text(password)
                             .font(.system(.body, design: .monospaced))
                             .textSelection(.enabled)
@@ -101,7 +108,8 @@ struct KeychainView: View {
                         Image(systemName: revealed[item.id] == nil ? "eye" : "eye.slash")
                     }
                     .buttonStyle(.borderless)
-                    .help(revealed[item.id] == nil ? "Show" : "Hide")
+                    .disabled(hidden)
+                    .help(hidden ? "Hidden while streaming" : revealed[item.id] == nil ? "Show" : "Hide")
                     Button {
                         model.copyPassword(of: item)
                     } label: {

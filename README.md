@@ -39,6 +39,18 @@ upper case, lower case and a number.
 - **Clipboard care**: copied passphrases are marked so clipboard managers
   don't save them, and the clipboard is cleared after a minute (or a time
   you choose) if it still holds the passphrase, and when you quit.
+- **Streamer mode**: while the screen is being shared or recorded by any
+  app (a TeamViewer or AnyDesk session, macOS Screen Sharing, a Zoom or
+  Teams share, a recording, OBS capturing the display), or while OBS,
+  Streamlabs, Ecamm Live or another streaming app is open, passphrases,
+  history, keychain passwords and accounts are hidden on screen; Copy and
+  Save still work. Capture is detected with the same signal as macOS's
+  purple recording indicator (checked every second), so remote access tools
+  that run all day only count while someone is connected. The windows also
+  ask macOS to leave them out of screen capture. Choose the apps, or turn it
+  always on or off, in Settings → Streamer, the Passphrase menu or the menu
+  bar. The `xkcdpass` command follows it too: on a terminal it copies
+  instead of printing (use `--show` to print, or pipe the output).
 - **Menu bar and hotkey**: ⌃⌥⌘G from any app generates a passphrase and
   copies it. The menu bar item does the same and lists recent ones.
 - **Updates**: release builds update themselves from GitHub releases.
@@ -83,6 +95,7 @@ Ambush_Emptier_Antsy_Walrus2442
 | `--list-profiles` | List the app's profiles |
 | `--json` | JSON output with entropy |
 | `--copy` | Copy to the clipboard, hidden from clipboard managers |
+| `--show` | Print even while streamer mode is on (it otherwise copies instead) |
 | `--save NAME`, `--save-website URL`, `--account USER`, `--replace` | Save to the login keychain, like the app |
 
 Shell completion: `xkcdpass --generate-completion-script zsh` (or `bash`,

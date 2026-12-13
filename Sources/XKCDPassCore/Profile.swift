@@ -74,6 +74,9 @@ public enum SettingsKeys {
     public static let dock = "showInDock"
     public static let profiles = "profiles"
     public static let activeProfile = "activeProfile"
+    public static let streamerMode = "streamerMode"
+    public static let streamerApps = "streamerWatchedApps"
+    public static let streamerDetectCapture = "streamerDetectCapture"
 }
 
 public struct SavedSettings {
