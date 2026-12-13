@@ -50,10 +50,15 @@ trap 'rm -rf "$STAGE"' EXIT
 APP="$STAGE/$NAME.app"
 
 swift build -c release --product XKCDPass
+swift build -c release --product xkcdpass-cli
 BIN_DIR="$(swift build -c release --show-bin-path)"
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN_DIR/XKCDPass" "$APP/Contents/MacOS/XKCDPass"
+# The command-line tool. Helpers/, not MacOS/: the file system ignores case,
+# so "xkcdpass" would clash with "XKCDPass".
+mkdir -p "$APP/Contents/Helpers"
+cp "$BIN_DIR/xkcdpass-cli" "$APP/Contents/Helpers/xkcdpass"
 cp LICENSE LICENSE.BSD "$APP/Contents/Resources/"
 ditto "$BIN_DIR/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 
@@ -119,6 +124,7 @@ for helper in "$SPARKLE"/XPCServices/*.xpc; do
 done
 "${SIGN[@]}" "$SPARKLE/Autoupdate" "$SPARKLE/Updater.app"
 "${SIGN[@]}" "$APP/Contents/Frameworks/Sparkle.framework"
+"${SIGN[@]}" --identifier app.xkcdpass.cli "$APP/Contents/Helpers/xkcdpass"
 "${SIGN[@]}" "$APP"
 codesign --verify --deep --strict "$APP"
 [ "$IDENTITY" = "-" ] && echo "Signed ad-hoc (no signing identity found)" || echo "Signed with a local identity"

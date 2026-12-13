@@ -1,3 +1,4 @@
+import XKCDPassCore
 import SwiftUI
 
 /// Top of the options pane: pick a profile, save changes to it, or manage

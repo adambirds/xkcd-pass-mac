@@ -2,24 +2,26 @@ import Foundation
 import Security
 
 /// What to save a passphrase as.
-struct KeychainSaveRequest {
-    enum Kind: String, CaseIterable, Identifiable {
+public struct KeychainSaveRequest: Sendable {
+    public enum Kind: String, CaseIterable, Identifiable, Sendable {
         /// A generic password, found by its name: Wi-Fi, a disk image, an app…
         case named
         /// An internet password for a website, found by its address.
         case website
 
-        var id: String { rawValue }
+        public var id: String { rawValue }
     }
 
-    var kind: Kind = .named
-    var name = ""
-    var website = ""
-    var account = ""
-    var notes = ""
+    public var kind: Kind = .named
+    public var name = ""
+    public var website = ""
+    public var account = ""
+    public var notes = ""
+
+    public init() {}
 
     /// "github.com", "https://github.com/login", "http://nas.local:5000".
-    var websiteURL: URL? {
+    public var websiteURL: URL? {
         let trimmed = website.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return nil }
         let withScheme = trimmed.contains("://") ? trimmed : "https://" + trimmed
@@ -28,9 +30,9 @@ struct KeychainSaveRequest {
         return url
     }
 
-    var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
+    public var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
 
-    var isValid: Bool {
+    public var isValid: Bool {
         switch kind {
         case .named: !trimmedName.isEmpty
         case .website: websiteURL != nil
@@ -39,23 +41,23 @@ struct KeychainSaveRequest {
 }
 
 /// A Keychain item this app saved.
-struct KeychainItem: Identifiable, Hashable {
-    enum Kind: Hashable { case named, website }
+public struct KeychainItem: Identifiable, Hashable, Sendable {
+    public enum Kind: Hashable, Sendable { case named, website }
 
-    let kind: Kind
+    public let kind: Kind
     /// Generic: the service; website: the label (defaults to the host).
-    let name: String
-    let account: String
-    let server: String?
-    let scheme: String?
-    let port: Int?
-    let notes: String?
-    let created: Date?
-    let modified: Date?
+    public let name: String
+    public let account: String
+    public let server: String?
+    public let scheme: String?
+    public let port: Int?
+    public let notes: String?
+    public let created: Date?
+    public let modified: Date?
 
-    var id: String { "\(kind)|\(server ?? name)|\(port ?? 0)|\(account)" }
+    public var id: String { "\(kind)|\(server ?? name)|\(port ?? 0)|\(account)" }
 
-    var websiteURL: URL? {
+    public var websiteURL: URL? {
         guard let server else { return nil }
         var parts = URLComponents()
         parts.scheme = scheme ?? "https"
@@ -65,13 +67,13 @@ struct KeychainItem: Identifiable, Hashable {
     }
 }
 
-enum KeychainError: LocalizedError, Equatable {
+public enum KeychainError: LocalizedError, Equatable {
     case duplicate
     case notFound
     case cancelled
     case status(OSStatus)
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .duplicate: "There's already a Keychain item with that name and account."
         case .notFound: "That item is no longer in the Keychain."
@@ -93,7 +95,7 @@ enum KeychainError: LocalizedError, Equatable {
 
 /// The user's login keychain. Items the app saves carry its creator code,
 /// so it can list them without touching anything else in the keychain.
-enum Keychain {
+public enum Keychain {
     /// 'XKCD': marks items saved from the app.
     static let creator: FourCharCode = 0x58_4B_43_44
     static let description = "XKCDPass passphrase"
@@ -101,7 +103,7 @@ enum Keychain {
 
     // MARK: Saving
 
-    static func save(_ request: KeychainSaveRequest, password: String, replacing: Bool) throws {
+    public static func save(_ request: KeychainSaveRequest, password: String, replacing: Bool) throws {
         let query = try primaryKey(for: request)
         if replacing {
             let status = SecItemDelete(query as CFDictionary)
@@ -150,7 +152,7 @@ enum Keychain {
 
     // MARK: Listing, reading and deleting
 
-    static func items() throws -> [KeychainItem] {
+    public static func items() throws -> [KeychainItem] {
         try items(of: kSecClassGenericPassword) + items(of: kSecClassInternetPassword)
     }
 
@@ -203,7 +205,7 @@ enum Keychain {
 
     /// May ask the user to allow access (for example after a rebuild changed
     /// the app's signature).
-    static func password(for item: KeychainItem) throws -> String {
+    public static func password(for item: KeychainItem) throws -> String {
         var query = query(for: item)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -214,7 +216,7 @@ enum Keychain {
         return text
     }
 
-    static func delete(_ item: KeychainItem) throws {
+    public static func delete(_ item: KeychainItem) throws {
         let status = SecItemDelete(query(for: item) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainError(status) }
     }
@@ -223,7 +225,7 @@ enum Keychain {
 
     /// Reads a blob the app keeps in the keychain (the history). No creator
     /// code, so it never shows in the app's own list of saved items.
-    static func readData(service: String) -> Data? {
+    public static func readData(service: String) -> Data? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -236,7 +238,7 @@ enum Keychain {
         return result as? Data
     }
 
-    static func writeData(_ data: Data?, service: String) {
+    public static func writeData(_ data: Data?, service: String) {
         let key: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,

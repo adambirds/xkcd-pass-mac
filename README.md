@@ -47,6 +47,47 @@ Every random choice uses the system's cryptographically secure generator.
 Digits at the end can start with 0, so each one adds the full log₂10 bits
 (the CLI never picks a leading zero).
 
+## Command line
+
+The app includes `xkcdpass`, a command-line version with the same flags as
+the Python [xkcd-pass](https://github.com/adambirds/xkcd-pass-python), plus
+the app's profiles, clipboard and Keychain. Install it from Settings →
+Command Line, which links `/usr/local/bin/xkcdpass` to the tool inside the
+app, so it updates with the app.
+
+```
+$ xkcdpass
+DenotePetroleumMournfulStoreroom47
+
+$ xkcdpass -d _ -c 3 --min 5 --max 7 --padding-digits-num 4
+Crisped_Harsh_Relearn_Chemist9839
+Brittle_Deacon_Banker_Amigo4544
+Ambush_Emptier_Antsy_Walrus2442
+```
+
+| Option | What it does |
+| --- | --- |
+| `-n`, `--numwords N` | Number of words (default 4) |
+| `--min N`, `--max N` | Word length range (default 5–9) |
+| `-w`, `--wordfile LIST` | `eff-long` (default), `eff-short`, `eff-special` or a file path |
+| `-v`, `--valid-chars REGEX` | Only words made of matching characters, e.g. `'[a-z]'` |
+| `-C`, `--case CASE` | `first`/`capitalize` (default), `lower`, `upper`, `alternating`, `random` |
+| `-d`, `--delimiter DELIM` | Put DELIM between words |
+| `--random-delimiter symbol\|digit` | A random symbol or digit between words |
+| `--padding-digits-num N`, `--no-padding-digits` | Digits at the end (default 2) |
+| `--symbol` | Add a random symbol at the end |
+| `-c`, `--count N`, `-s`, `--separator SEP` | Several passphrases, separated by SEP (default newline) |
+| `-i`, `--interactive` | Ask for the number of words, then offer passphrases until you accept one |
+| `-V`, `--verbose` | Word list size, entropy and crack time, on stderr |
+| `-p`, `--profile NAME` | Start from an app profile (`current` = the app's current settings); other flags override it |
+| `--list-profiles` | List the app's profiles |
+| `--json` | JSON output with entropy |
+| `--copy` | Copy to the clipboard, hidden from clipboard managers |
+| `--save NAME`, `--save-website URL`, `--account USER`, `--replace` | Save to the login keychain, like the app |
+
+Shell completion: `xkcdpass --generate-completion-script zsh` (or `bash`,
+`fish`).
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |
@@ -77,6 +118,7 @@ later (Swift 6.2 or later).
 ./scripts/build-app.sh --release  # builds dist/XKCDPass.app, as released
 swift test                        # unit tests
 swift run XKCDPass                # quick dev run (no app icon)
+swift run xkcdpass-cli -- -c 3     # the command-line tool
 ```
 
 Local builds are **XKCDPass Dev**: a separate app with a DEV icon and its
@@ -91,8 +133,10 @@ The word lists live in `Resources/WordLists/`. After changing them, run
 | Path | What it is |
 | --- | --- |
 | `Sources/PassphraseKit` | The generator: word lists, options, case and padding rules, entropy |
-| `Sources/XKCDPass` | The SwiftUI app: windows, menu bar, Keychain, clipboard, hotkey, updates |
-| `Tests/PassphraseKitTests` | Unit tests for the generator |
+| `Sources/XKCDPassCore` | Shared by the app and CLI: profiles and saved settings, Keychain, concealed pasteboard |
+| `Sources/XKCDPass` | The SwiftUI app: windows, menu bar, clipboard, hotkey, updates |
+| `Sources/XKCDPassCLI` | The `xkcdpass` command (built as `xkcdpass-cli`, bundled as `Contents/Helpers/xkcdpass`) |
+| `Tests/` | Unit tests for the generator and the CLI's options |
 | `scripts/` | App bundle build, icon drawing and word list generation |
 
 ## Releasing
