@@ -5,6 +5,7 @@ import SwiftUI
 /// The menu bar item: one click to a fresh passphrase on the clipboard.
 struct MenuBarMenu: View {
     @Bindable var model: AppModel
+    @Bindable var streamer: StreamerMode
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -22,10 +23,19 @@ struct MenuBarMenu: View {
         if !model.history.isEmpty {
             Divider()
             Section("Recent") {
-                ForEach(model.history.prefix(5)) { entry in
-                    Button(entry.passphrase.text) { model.copy(entry.passphrase) }
+                ForEach(Array(model.history.prefix(5).enumerated()), id: \.element.id) { index, entry in
+                    Button(streamer.isActive ? Self.masked(entry, index: index) : entry.passphrase.text) {
+                        model.copy(entry.passphrase)
+                    }
                 }
             }
+        }
+
+        Divider()
+        Picker(streamer.isActive ? "Streamer Mode (On)" : "Streamer Mode", selection: $streamer.setting) {
+            Text("Automatic").tag(StreamerModeSetting.automatic)
+            Text("Always On").tag(StreamerModeSetting.always)
+            Text("Off").tag(StreamerModeSetting.never)
         }
 
         Divider()
@@ -41,5 +51,12 @@ struct MenuBarMenu: View {
         Divider()
         Button("Quit \(AppFlavour.name)") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
+    }
+
+    /// "Saved as GitHub" or "Copied 2 minutes ago", never the passphrase.
+    private static func masked(_ entry: HistoryEntry, index: Int) -> String {
+        if let name = entry.savedAs.last { return "Hidden: saved as \(name)" }
+        let when = entry.lastUsed.formatted(.relative(presentation: .named))
+        return "Hidden: copied \(when)"
     }
 }

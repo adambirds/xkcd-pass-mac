@@ -7,10 +7,11 @@ struct XKCDPassApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
     @State private var updates = Updates()
+    @State private var streamer = StreamerMode()
 
     var body: some Scene {
         Window(AppFlavour.name, id: MainWindow.id) {
-            MainWindow(model: model)
+            MainWindow(model: model, streamer: streamer)
                 .frame(minWidth: 900, minHeight: 580)
         }
         .defaultSize(width: 1180, height: 740)
@@ -34,17 +35,24 @@ struct XKCDPassApp: App {
                         .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
                 }
                 Divider()
+                Picker("Streamer Mode", selection: $streamer.setting) {
+                    Text("Automatic").tag(StreamerModeSetting.automatic)
+                    Text("Always On").tag(StreamerModeSetting.always)
+                    Text("Off").tag(StreamerModeSetting.never)
+                }
                 ProfileMenu(model: model)
                 Button("Reset Options to Defaults") { model.resetOptions() }
             }
         }
 
         MenuBarExtra(AppFlavour.name, systemImage: "key.horizontal.fill", isInserted: $model.showInMenuBar) {
-            MenuBarMenu(model: model)
+            MenuBarMenu(model: model, streamer: streamer)
+                .environment(\.secretsHidden, streamer.isActive)
         }
 
         Settings {
-            SettingsView(model: model, updates: updates)
+            SettingsView(model: model, updates: updates, streamer: streamer)
+                .environment(\.secretsHidden, streamer.isActive)
         }
     }
 }

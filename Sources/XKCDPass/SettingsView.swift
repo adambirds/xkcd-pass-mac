@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var model: AppModel
     let updates: Updates
+    let streamer: StreamerMode
 
     var body: some View {
         TabView {
@@ -13,10 +14,12 @@ struct SettingsView: View {
                 .tabItem { Label("Command Line", systemImage: "terminal") }
             PrivacySettings(model: model)
                 .tabItem { Label("Privacy", systemImage: "hand.raised") }
+            StreamerSettings(streamer: streamer)
+                .tabItem { Label("Streamer", systemImage: "dot.radiowaves.left.and.right") }
             UpdatesSettings(updates: updates)
                 .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
         }
-        .frame(width: 540, height: 400)
+        .frame(width: 560, height: 520)
     }
 }
 
@@ -148,5 +151,52 @@ private struct CommandLineSettings: View {
         }
         .formStyle(.grouped)
         .onAppear { tool.refresh() }
+    }
+}
+
+private struct StreamerSettings: View {
+    @Bindable var streamer: StreamerMode
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Hide secrets", selection: $streamer.setting) {
+                    ForEach(StreamerModeSetting.allCases) { Text($0.title).tag($0) }
+                }
+                Label(streamer.reason, systemImage: streamer.isActive ? "eye.slash.fill" : "eye")
+                    .foregroundStyle(streamer.isActive ? .purple : .secondary)
+                Toggle("When the screen is shared or recorded, by any app", isOn: $streamer.detectsCapture)
+                    .disabled(streamer.setting != .automatic || !streamer.canDetectCapture)
+                Text(streamer.canDetectCapture
+                     ? "Uses the same signal as macOS's purple recording indicator: a TeamViewer or Screen Sharing session, a Zoom or Teams share, a recording or OBS capturing the display."
+                     : "This version of macOS doesn't report screen capture, so only the apps below switch it on.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text("Hides passphrases, history, keychain passwords and accounts, and the menu bar's recent list. Copy and Save to Keychain still work. The windows also ask macOS to leave them out of screen capture, but not every capture method honours that, so the hiding is what keeps you safe.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                Text("Also hide while these apps are running, even when they aren't capturing yet. TeamViewer and the others that run all day are off: their sessions are caught as screen sharing.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(CaptureApp.Category.allCases, id: \.self) { category in
+                Section(category.rawValue) {
+                    ForEach(CaptureApp.known.filter { $0.category == category }) { app in
+                        Toggle(isOn: Binding(get: { streamer.isWatched(app) }, set: { streamer.setWatched(app, $0) })) {
+                            HStack {
+                                Text(app.name)
+                                if streamer.detected.contains(app) {
+                                    Text("Running").font(.caption).foregroundStyle(.purple)
+                                }
+                            }
+                        }
+                    }
+                }
+                .disabled(streamer.setting != .automatic)
+            }
+        }
+        .formStyle(.grouped)
     }
 }

@@ -72,4 +72,56 @@ import XKCDPassCore
         #expect(json.contains(#""bits" : 58.3"#))
         #expect(json.contains(#""strength" : "good""#))
     }
+
+    @Test func streamerDetection() {
+        let watched = CaptureApp.defaultWatched
+        #expect(StreamerDetection.detect(watched: watched, runningIDs: ["com.apple.Safari"], processNames: []).isEmpty)
+        #expect(StreamerDetection.detect(watched: watched, runningIDs: ["com.obsproject.obs-studio"], processNames: []).map(\.name) == ["OBS Studio"])
+        // Versioned bundle IDs match by prefix.
+        #expect(StreamerDetection.detect(watched: watched, runningIDs: ["com.techsmith.camtasia2024"], processNames: []).map(\.name) == ["Camtasia"])
+        // Services that aren't apps match by process name.
+        #expect(StreamerDetection.detect(watched: watched, runningIDs: [], processNames: ["screensharingd"]).map(\.name) == ["macOS Screen Sharing"])
+        // Always-running apps are off by default: their sessions show up as capture.
+        #expect(StreamerDetection.detect(watched: watched, runningIDs: ["com.teamviewer.TeamViewer", "us.zoom.xos"], processNames: []).isEmpty)
+        #expect(StreamerDetection.detect(watched: watched.union(["us.zoom.xos"]), runningIDs: ["us.zoom.xos"], processNames: []).count == 1)
+    }
+
+    @Test func streamerStatusRules() {
+        let obs = CaptureApp.known.filter { $0.name == "OBS Studio" }
+        // Automatic: capture alone, an app alone, or neither.
+        let shared = StreamerStatus.evaluate(setting: .automatic, detectsCapture: true, captured: true, apps: [])
+        #expect(shared.active && shared.reason == "the screen is being shared or recorded")
+        #expect(StreamerStatus.evaluate(setting: .automatic, detectsCapture: true, captured: false, apps: obs).reason == "OBS Studio is running")
+        #expect(!StreamerStatus.evaluate(setting: .automatic, detectsCapture: true, captured: false, apps: []).active)
+        // Capture detection can be turned off, and nil (unsupported macOS) never counts.
+        #expect(!StreamerStatus.evaluate(setting: .automatic, detectsCapture: false, captured: true, apps: []).active)
+        #expect(!StreamerStatus.evaluate(setting: .automatic, detectsCapture: true, captured: nil, apps: []).active)
+        // Always and Never ignore everything else.
+        #expect(StreamerStatus.evaluate(setting: .always, detectsCapture: false, captured: false, apps: []).active)
+        #expect(!StreamerStatus.evaluate(setting: .never, detectsCapture: true, captured: true, apps: obs).active)
+    }
+
+    @Test func streamerModeSettings() {
+        let domain = "app.xkcdpass.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let settings = SavedSettings(domain: domain)
+        #expect(settings.streamerMode == .automatic)
+        #expect(settings.streamerModeStatus(runningIDs: ["com.obsproject.obs-studio"], captured: false).active)
+        #expect(!settings.streamerModeStatus(runningIDs: [], captured: false).active
+            || !StreamerDetection.runningProcessNames.isDisjoint(with: ["screensharingd"]))
+        #expect(settings.streamerModeStatus(runningIDs: [], captured: true).active)
+        defaults.set(false, forKey: SettingsKeys.streamerDetectCapture)
+        #expect(!settings.streamerModeStatus(runningIDs: [], captured: true).active
+            || !StreamerDetection.runningProcessNames.isDisjoint(with: ["screensharingd"]))
+        defaults.set("never", forKey: SettingsKeys.streamerMode)
+        #expect(!settings.streamerModeStatus(runningIDs: ["com.obsproject.obs-studio"], captured: true).active)
+        defaults.set("always", forKey: SettingsKeys.streamerMode)
+        #expect(settings.streamerModeStatus(runningIDs: [], captured: false).active)
+    }
+
+    @Test func captureDetectionIsAvailable() {
+        // Present on the macOS versions CI and releases build on.
+        #expect(StreamerDetection.isScreenBeingCaptured != nil)
+    }
 }
