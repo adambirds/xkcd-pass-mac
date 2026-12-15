@@ -7,9 +7,7 @@ struct KeychainView: View {
     @Bindable var model: AppModel
     @State private var search = ""
     @State private var selection: KeychainItem.ID?
-    @State private var revealed: [KeychainItem.ID: String] = [:]
     @State private var pendingDelete: KeychainItem?
-    @Environment(\.secretsHidden) private var hidden
 
     private var items: [KeychainItem] {
         let query = search.trimmingCharacters(in: .whitespaces)
@@ -52,17 +50,12 @@ struct KeychainView: View {
             }
         }
         .onAppear { model.refreshKeychain() }
-        // Anything revealed stays hidden after streamer mode ends, too.
-        .onChange(of: hidden) { if hidden { revealed = [:] } }
         .confirmationDialog(
             "Delete “\(pendingDelete?.name ?? "")” from the keychain?",
             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })
         ) {
             Button("Delete", role: .destructive) {
-                if let item = pendingDelete {
-                    revealed[item.id] = nil
-                    model.deleteKeychainItem(item)
-                }
+                if let item = pendingDelete { model.deleteKeychainItem(item) }
             }
         } message: {
             Text("The password is removed from your login keychain. This can't be undone.")
@@ -84,40 +77,13 @@ struct KeychainView: View {
             }
             .width(min: 110, ideal: 160)
             TableColumn("Account") { item in
-                if hidden, !item.account.isEmpty {
-                    Text("••••••").foregroundStyle(.secondary).help("Hidden while streaming")
-                } else {
-                    Text(item.account.isEmpty ? "—" : item.account)
-                        .foregroundStyle(item.account.isEmpty ? .tertiary : .primary)
-                }
+                AccountCell(account: item.account)
             }
             .width(min: 90, ideal: 140)
             TableColumn("Password") { item in
-                HStack {
-                    if let password = revealed[item.id], !hidden {
-                        Text(password)
-                            .font(.system(.body, design: .monospaced))
-                            .textSelection(.enabled)
-                    } else {
-                        Text("••••••••••••").foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 4)
-                    Button {
-                        toggleReveal(item)
-                    } label: {
-                        Image(systemName: revealed[item.id] == nil ? "eye" : "eye.slash")
-                    }
-                    .buttonStyle(.borderless)
-                    .disabled(hidden)
-                    .help(hidden ? "Hidden while streaming" : revealed[item.id] == nil ? "Show" : "Hide")
-                    Button {
-                        model.copyPassword(of: item)
-                    } label: {
-                        Image(systemName: "doc.on.doc")
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Copy")
-                }
+                // Its own view with its own state: Table keeps its row views
+                // and doesn't redraw them when this page's state changes.
+                PasswordCell(model: model, item: item)
             }
             .width(min: 180, ideal: 280)
             TableColumn("Modified") { item in
@@ -130,7 +96,7 @@ struct KeychainView: View {
         }
         .contextMenu(forSelectionType: KeychainItem.ID.self) { ids in
             if let item = item(ids) {
-                Button("Copy Password") { model.copyPassword(of: item) }
+                Button("Copy Password") { copy(item) }
                 if !item.account.isEmpty {
                     Button("Copy Account") {
                         NSPasteboard.general.clearContents()
@@ -144,28 +110,96 @@ struct KeychainView: View {
                 Button("Delete…", role: .destructive) { pendingDelete = item }
             }
         } primaryAction: { ids in
-            if let item = item(ids) { model.copyPassword(of: item) }
+            if let item = item(ids) { copy(item) }
         }
         .onDeleteCommand {
             if let id = selection { pendingDelete = model.keychainItems.first { $0.id == id } }
         }
     }
 
+    private func copy(_ item: KeychainItem) {
+        if model.copyPassword(of: item) { Toast.show("Password copied", symbol: "checkmark.circle") }
+    }
+
     private func item(_ ids: Set<KeychainItem.ID>) -> KeychainItem? {
         guard let id = ids.first else { return nil }
         return model.keychainItems.first { $0.id == id }
     }
+}
 
-    private func toggleReveal(_ item: KeychainItem) {
-        if revealed[item.id] != nil {
-            revealed[item.id] = nil
+private struct AccountCell: View {
+    let account: String
+    @Environment(\.secretsHidden) private var hidden
+
+    var body: some View {
+        if account.isEmpty {
+            Text("—").foregroundStyle(.tertiary)
+        } else if hidden {
+            Text("••••••").foregroundStyle(.secondary).help("Hidden while streaming")
+        } else {
+            Text(account)
+        }
+    }
+}
+
+/// The password column: masked text, Show/Hide and Copy, with feedback.
+private struct PasswordCell: View {
+    let model: AppModel
+    let item: KeychainItem
+    @Environment(\.secretsHidden) private var hidden
+    @State private var revealed: String?
+    @State private var copied = false
+
+    var body: some View {
+        HStack {
+            if let revealed, !hidden {
+                Text(revealed)
+                    .font(.system(.body, design: .monospaced))
+                    .textSelection(.enabled)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            } else {
+                Text("••••••••••••").foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            Button {
+                toggle()
+            } label: {
+                Image(systemName: revealed == nil || hidden ? "eye" : "eye.slash")
+            }
+            .buttonStyle(.borderless)
+            .disabled(hidden)
+            .help(hidden ? "Hidden while streaming" : revealed == nil ? "Show" : "Hide")
+            .accessibilityLabel(revealed == nil ? "Show" : "Hide")
+            Button {
+                copy()
+            } label: {
+                Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                    .foregroundStyle(copied ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
+            }
+            .buttonStyle(.borderless)
+            .help(copied ? "Copied" : "Copy")
+            .accessibilityLabel("Copy")
+        }
+        // Anything revealed is hidden again when streamer mode starts.
+        .onChange(of: hidden) { if hidden { revealed = nil } }
+    }
+
+    private func toggle() {
+        if revealed != nil {
+            revealed = nil
             return
         }
-        do {
-            revealed[item.id] = try model.password(for: item)
-        } catch {
-            // Shown in the banner; user cancelled prompts land here too.
-            model.refreshKeychain()
+        revealed = model.password(of: item)
+    }
+
+    private func copy() {
+        guard model.copyPassword(of: item) else { return }
+        copied = true
+        Toast.show("Password copied", symbol: "checkmark.circle")
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            copied = false
         }
     }
 }

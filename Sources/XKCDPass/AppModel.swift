@@ -247,17 +247,27 @@ final class AppModel {
         refreshKeychain()
     }
 
-    func password(for item: KeychainItem) throws -> String {
-        try Keychain.password(for: item)
+    /// The item's password, or nil with the reason in `keychainProblem`
+    /// (a refused or cancelled keychain prompt, a deleted item…).
+    func password(of item: KeychainItem) -> String? {
+        do {
+            let password = try Keychain.password(for: item)
+            keychainProblem = nil
+            return password
+        } catch {
+            keychainProblem = "Couldn't read “\(item.name)”: \(error.localizedDescription)"
+            return nil
+        }
     }
 
-    func copyPassword(of item: KeychainItem) {
-        do {
-            clipboard.copy(try Keychain.password(for: item), clearAfter: clearClipboardAfter)
-            copyTick += 1
-        } catch {
-            keychainProblem = error.localizedDescription
-        }
+    /// Copies the item's password; false (with `keychainProblem` set) if it
+    /// couldn't be read.
+    @discardableResult
+    func copyPassword(of item: KeychainItem) -> Bool {
+        guard let password = password(of: item) else { return false }
+        clipboard.copy(password, clearAfter: clearClipboardAfter)
+        copyTick += 1
+        return true
     }
 
     func deleteKeychainItem(_ item: KeychainItem) {
