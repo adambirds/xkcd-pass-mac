@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 
 public enum ConcealedPasteboard {
@@ -18,3 +19,4 @@ public enum ConcealedPasteboard {
         return pasteboard.changeCount
     }
 }
+#endif

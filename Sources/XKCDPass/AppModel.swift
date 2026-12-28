@@ -3,30 +3,6 @@ import Observation
 import PassphraseKit
 import XKCDPassCore
 
-/// A passphrase the user copied or saved. The history lives in the login
-/// keychain (encrypted), never in a plain file.
-struct HistoryEntry: Identifiable, Codable, Hashable {
-    let id: UUID
-    let parts: [Passphrase.Part]
-    let bits: Double
-    let created: Date
-    var lastUsed: Date
-    var copied = false
-    /// Names of Keychain items it was saved as.
-    var savedAs: [String] = []
-
-    init(_ passphrase: Passphrase, at date: Date) {
-        id = passphrase.id
-        parts = passphrase.parts
-        bits = passphrase.entropy.bits
-        created = date
-        lastUsed = date
-    }
-
-    var passphrase: Passphrase { Passphrase(id: id, parts: parts, entropy: Entropy(bits: bits)) }
-    var text: String { parts.map(\.text).joined() }
-}
-
 /// App state: the options, the current passphrases, the history, Keychain
 /// items and app preferences. Options and preferences persist in
 /// UserDefaults; passphrases only ever go to the keychain.

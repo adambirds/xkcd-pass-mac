@@ -1,0 +1,24 @@
+{
+  "identifier" : "7C1E4A52",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "3.99",
+      "familyShareable" : true,
+      "internalID" : "6D0B7F11",
+      "localizations" : [
+        {
+          "description" : "Unlimited profiles, history, extra word lists, widgets and Shortcuts.",
+          "displayName" : "WordPass Pro",
+          "locale" : "en_GB"
+        }
+      ],
+      "productID" : "uk.co.adbsoftwaresolutions.wordpassGenerator.pro",
+      "referenceName" : "WordPass Pro",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : { "_locale" : "en_GB", "_storefront" : "GBR" },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

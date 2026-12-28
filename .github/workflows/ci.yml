@@ -25,3 +25,21 @@ jobs:
         run: swift test
       - name: Build the app bundle
         run: ./scripts/build-app.sh
+
+  ios:
+    name: iOS app
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the project
+        working-directory: ios
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen
+      - name: Test
+        working-directory: ios
+        run: |
+          device="$(xcrun simctl list devices available | grep -oE 'iPhone [^(]+' | head -1 | sed 's/ *$//')"
+          xcodebuild test -project WordPass.xcodeproj -scheme WordPass \
+            -destination "platform=iOS Simulator,name=$device" -derivedDataPath build

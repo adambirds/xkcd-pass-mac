@@ -141,6 +141,20 @@ The word lists live in `Resources/WordLists/`. After changing them, run
 `./scripts/generate-wordlists.sh` to regenerate
 `Sources/PassphraseKit/WordListData.swift`.
 
+## iOS app
+
+`ios/` holds WordPass, the iPhone and iPad version. It shares the
+generator, profiles and Keychain code with the Mac app and needs iOS 17 or
+later. The project file is generated with
+[XcodeGen](https://github.com/yonaskolb/XcodeGen):
+
+```bash
+cd ios && xcodegen && open WordPass.xcodeproj
+```
+
+Run it from Xcode to use the test App Store in `WordPass.storekit`. The
+launch argument `-debugPro` unlocks Pro in debug builds.
+
 ## Layout
 
 | Path | What it is |
@@ -149,6 +163,7 @@ The word lists live in `Resources/WordLists/`. After changing them, run
 | `Sources/XKCDPassCore` | Shared by the app and CLI: profiles and saved settings, Keychain, concealed pasteboard |
 | `Sources/XKCDPass` | The SwiftUI app: windows, menu bar, clipboard, hotkey, updates |
 | `Sources/XKCDPassCLI` | The `xkcdpass` command (built as `xkcdpass-cli`, bundled as `Contents/Helpers/xkcdpass`) |
+| `ios/` | WordPass for iPhone and iPad: app, widgets and tests |
 | `Tests/` | Unit tests for the generator and the CLI's options |
 | `scripts/` | App bundle build, icon drawing and word list generation |
 
