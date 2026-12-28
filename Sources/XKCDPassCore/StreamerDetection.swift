@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import Darwin
 
@@ -212,3 +213,4 @@ public struct StreamerStatus: Equatable, Sendable {
         return ListFormatter.localizedString(byJoining: parts)
     }
 }
+#endif

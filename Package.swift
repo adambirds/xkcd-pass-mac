@@ -3,13 +3,15 @@ import PackageDescription
 
 let package = Package(
     name: "XKCDPass",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
     products: [
         .executable(name: "XKCDPass", targets: ["XKCDPass"]),
         // Installed as `xkcdpass`; built under another name because the
         // file system ignores case and would clash with XKCDPass.
         .executable(name: "xkcdpass-cli", targets: ["XKCDPassCLI"]),
         .library(name: "PassphraseKit", targets: ["PassphraseKit"]),
+        // Used by the iOS app in ios/.
+        .library(name: "XKCDPassCore", targets: ["XKCDPassCore"]),
     ],
     dependencies: [
         // App updates from GitHub releases.
@@ -19,8 +21,9 @@ let package = Package(
     targets: [
         // The generator: word lists, options, case and padding rules, entropy.
         .target(name: "PassphraseKit"),
-        // Shared by the app and the CLI: profiles and settings, Keychain,
-        // concealed pasteboard.
+        // Shared by the apps and the CLI: profiles and settings, history
+        // entries, Keychain; on macOS also the concealed pasteboard and
+        // streamer detection.
         .target(name: "XKCDPassCore", dependencies: ["PassphraseKit"]),
         .executableTarget(
             name: "XKCDPassCLI",
