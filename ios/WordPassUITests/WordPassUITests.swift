@@ -96,4 +96,52 @@ final class WordPassUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["passphrase"].firstMatch.isHittable)
         snapshot("7-locked", app)
     }
+
+    /// The tabs are along the bottom on iPhone and the top on iPad.
+    @MainActor
+    private func open(_ tab: String, in app: XCUIApplication) {
+        let bar = app.tabBars.buttons[tab]
+        (bar.exists ? bar : app.buttons[tab].firstMatch).tap()
+    }
+
+    /// Takes the App Store screenshots. Skipped unless
+    /// TEST_RUNNER_STORE_SCREENSHOTS=1 is set; use a fresh simulator.
+    @MainActor
+    func testStoreScreenshots() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["STORE_SCREENSHOTS"] == "1")
+        let (app, passphrase) = launch("-debugPro")
+        for name in ["Home Wi-Fi", "Laptop", "Work email"] {
+            app.buttons["new"].tap()
+            app.buttons["copy"].tap()
+            app.buttons["save"].tap()
+            let field = app.textFields["saveName"]
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.tap()
+            field.typeText(name)
+            app.buttons["confirmSave"].tap()
+            XCTAssertTrue(passphrase.waitForExistence(timeout: 5))
+        }
+        sleep(4)
+        snapshot("store-1-generate", app)
+        open("Saved", in: app)
+        XCTAssertTrue(app.staticTexts["Home Wi-Fi"].waitForExistence(timeout: 5))
+        snapshot("store-2-saved", app)
+        open("History", in: app)
+        sleep(1)
+        snapshot("store-3-history", app)
+        open("Settings", in: app)
+        sleep(1)
+        snapshot("store-4-settings", app)
+    }
+
+    /// The purchase screen App Review asks for, with the price from Apple.
+    @MainActor
+    func testStorePurchaseScreenshot() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["STORE_SCREENSHOTS"] == "1")
+        let (app, _) = launch()
+        open("History", in: app)
+        app.buttons["See WordPass Pro"].tap()
+        _ = app.buttons["buy"].waitForExistence(timeout: 30)
+        snapshot("store-5-pro", app)
+    }
 }

@@ -30,6 +30,19 @@ final class WordPassTests {
             defaults: defaults, historyService: service, wordListFolder: folder, store: ProStore(debugPro: pro))
     }
 
+    @Test func unsuitableWordsAreLeftOut() async throws {
+        let all = Set(BuiltInWordList.allCases.flatMap(\.words))
+        #expect(BuiltInWordList.unsuitable.subtracting(all) == [])
+        for list in BuiltInWordList.allCases {
+            #expect(BuiltInWordList.unsuitable.isDisjoint(with: list.suitableWords))
+            #expect(Double(list.suitableWords.count) > Double(list.words.count) * 0.98)
+        }
+        let model = makeModel()
+        model.options.minLength = PassphraseOptions.lengthRange.lowerBound
+        model.options.maxLength = PassphraseOptions.lengthRange.upperBound
+        #expect(model.wordCount == BuiltInWordList.effLong.suitableWords.count)
+    }
+
     @Test func freeCopyHoldsFiveProfiles() async throws {
         let model = makeModel()
         #expect(model.profiles.count == 4)

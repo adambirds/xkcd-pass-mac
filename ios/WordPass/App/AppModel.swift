@@ -247,7 +247,7 @@ final class AppModel {
 
     private func words(for source: WordSource) -> [String]? {
         switch source {
-        case .builtIn(let list): list.words
+        case .builtIn(let list): list.suitableWords
         case .custom(let name): try? WordList.load(contentsOf: wordListFolder.appending(path: name))
         }
     }
