@@ -104,7 +104,7 @@ enum AppText {
     ]
 
     static let credits: [(heading: String, text: String)] = [
-        ("Word lists", "EFF word lists by the Electronic Frontier Foundation (eff.org/dice), licensed under CC BY 3.0."),
+        ("Word lists", "EFF word lists by the Electronic Frontier Foundation (eff.org/dice), licensed under CC BY 3.0, with a few unsuitable words left out."),
         ("Original generator", bsd),
     ]
 

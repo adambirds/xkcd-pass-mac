@@ -211,11 +211,11 @@ private struct OptionsSections: View {
                 ForEach(BuiltInWordList.allCases) { list in
                     Button { model.choose(list) } label: {
                         if model.wordSource == .builtIn(list) {
-                            Label(list.title, systemImage: "checkmark")
+                            Label(list.appTitle, systemImage: "checkmark")
                         } else if !AppModel.freeWordLists.contains(list), !model.store.isPro {
-                            Label(list.title, systemImage: "lock")
+                            Label(list.appTitle, systemImage: "lock")
                         } else {
-                            Text(list.title)
+                            Text(list.appTitle)
                         }
                     }
                 }
