@@ -99,7 +99,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSHumanReadableCopyright</key><string>Copyright © Adam Birds. GPL-3.0.</string>${UPDATE_KEYS}
+  <key>NSHumanReadableCopyright</key><string>Copyright © Adam Birds. MIT licence.</string>${UPDATE_KEYS}
 </dict>
 </plist>
 PLIST
