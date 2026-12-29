@@ -169,13 +169,19 @@ struct PurchaseTests {
         session.resetToDefaultState()
         session.disableDialogs = true
         session.clearTransactions()
+        // Without the test store, StoreKit finds the real product and buying
+        // it waits at a sign-in prompt. Buying through the session fails.
+        do {
+            _ = try await session.buyProduct(identifier: ProStore.productID)
+        } catch {
+            try Test.cancel("The test store isn't available on this simulator")
+        }
+        session.clearTransactions()
         let store = ProStore()
         await store.refresh()
         #expect(!store.isPro)
         await store.loadProduct()
-        guard store.product != nil else {
-            try Test.cancel("The test store isn't available on this simulator")
-        }
+        #expect(store.product != nil)
         await store.buy()
         #expect(store.isPro)
         #expect(await ProStore.ownsPro())
