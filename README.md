@@ -198,9 +198,8 @@ certificate and both provisioning profiles expire on 28 December 2027.
 
 ## Licence
 
-GPL-3.0, like xkcd-pass (see `LICENSE`). Parts of the original generator
-come from
-[redacted/XKCD-password-generator](https://github.com/redacted/XKCD-password-generator)
+MIT (see `LICENSE`). The idea and the original generator come from
+[redacted/XKCD-password-generator](https://github.com/redacted/XKCD-password-generator),
 under the BSD licence in `LICENSE.BSD`. The EFF word lists are
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/us/) from the
 [Electronic Frontier Foundation](https://www.eff.org/dice).
