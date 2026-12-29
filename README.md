@@ -169,6 +169,8 @@ launch argument `-debugPro` unlocks Pro in debug builds.
 
 ## Releasing
 
+### Mac app
+
 Push a version tag:
 
 ```bash
@@ -180,6 +182,19 @@ certificate, notarises the app and the DMG, and publishes a GitHub release
 with the DMG, a Sparkle update zip and `appcast.xml`. The signing
 certificate, App Store Connect key and Sparkle update-signing key come from
 Infisical through GitHub OIDC; nothing is stored in the repository.
+
+### WordPass
+
+Push an `ios-v` tag:
+
+```bash
+git tag ios-v1.0.0 && git push origin ios-v1.0.0
+```
+
+`.github/workflows/ios-release.yml` builds WordPass, signs it for the App
+Store and uploads it to TestFlight, with credentials from Infisical in the
+same way. Submit it for review in App Store Connect. The distribution
+certificate and both provisioning profiles expire on 28 December 2027.
 
 ## Licence
 

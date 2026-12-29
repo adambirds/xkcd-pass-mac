@@ -39,7 +39,7 @@ if $RELEASE; then
 else
   NAME="XKCDPass Dev" BUNDLE_ID="app.xkcdpass.mac.dev"
 fi
-VERSION="${VERSION:-$(git describe --tags --always 2>/dev/null || echo 0.1.0)}"
+VERSION="${VERSION:-$(git describe --tags --match 'v*' --always 2>/dev/null || echo 0.1.0)}"
 VERSION="${VERSION#v}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 
