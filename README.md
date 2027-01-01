@@ -13,6 +13,9 @@ Four capitalised words of 5–9 letters from the EFF long word list, then two
 digits: easy to remember, hard to guess, and accepted by sites that want
 upper case, lower case and a number.
 
+On iPhone or iPad? Get
+[WordPass on the App Store](https://apps.apple.com/app/wordpass/id6752422974).
+
 ## Features
 
 - **Generator**: pick the number of words, word length range, word list
@@ -143,7 +146,8 @@ The word lists live in `Resources/WordLists/`. After changing them, run
 
 ## iOS app
 
-`ios/` holds WordPass, the iPhone and iPad version. It shares the
+`ios/` holds WordPass, the iPhone and iPad version, available on the
+[App Store](https://apps.apple.com/app/wordpass/id6752422974). It shares the
 generator, profiles and Keychain code with the Mac app and needs iOS 17 or
 later. The project file is generated with
 [XcodeGen](https://github.com/yonaskolb/XcodeGen):
