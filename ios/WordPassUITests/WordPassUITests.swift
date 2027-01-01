@@ -29,7 +29,8 @@ final class WordPassUITests: XCTestCase {
         let first = passphrase.label
         snapshot("1-generate", app)
         app.buttons["new"].tap()
-        XCTAssertNotEqual(passphrase.label, first)
+        let changed = expectation(for: NSPredicate(format: "label != %@", first), evaluatedWith: passphrase)
+        wait(for: [changed], timeout: 10)
         app.buttons["copy"].tap()
 
         let chosen = passphrase.label
