@@ -14,8 +14,8 @@ permissions:
 
 jobs:
   release:
-    # Shared workflow, pinned to a reviewed commit.
-    uses: adb-software-solutions/github-actions-workflows/.github/workflows/ios-app-release.yml@e8e873f005f29f5ca1dd0b416fc0e58be2dbe0e9
+    # Shared workflow.
+    uses: adb-software-solutions/github-actions-workflows/.github/workflows/ios-app-release.yml@v1
     with:
       app-name: WordPass
       bundle-id: uk.co.adbsoftwaresolutions.wordpassGenerator
